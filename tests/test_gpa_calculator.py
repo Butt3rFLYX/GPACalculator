@@ -22,7 +22,22 @@ def test_no_credits_returns_none():
 
 def test_unknown_grade_is_rejected_not_counted_as_f():
     with pytest.raises(ValueError):
-        compute_gpa([("A", 3), ("A-", 3)])
+        compute_gpa([("A", 3), ("E", 3)])
+
+
+@pytest.mark.parametrize(
+    "grade, points",
+    [("A+", 4.0), ("A-", 3.7), ("B+", 3.3), ("B-", 2.7), ("C+", 2.3),
+     ("C-", 1.7), ("D+", 1.3), ("D-", 0.7)],
+)
+def test_plus_and_minus_grades(grade, points):
+    assert compute_gpa([(grade, 3)]) == pytest.approx(points)
+
+
+@pytest.mark.parametrize("grade", ["F+", "F-", "A--", "+", ""])
+def test_grades_that_do_not_exist_are_rejected(grade):
+    with pytest.raises(ValueError):
+        compute_gpa([(grade, 3)])
 
 
 @pytest.mark.parametrize("credits", [-1, math.nan, math.inf])
@@ -44,13 +59,19 @@ def test_interactive_flow(monkeypatch, capsys):
 
 
 def test_interactive_flow_asks_again_on_bad_input(monkeypatch, capsys):
-    answers = ["two", "-1", "1", "A+", "B", "three", "-2", "3"]
+    answers = ["two", "-1", "1", "E", "B", "three", "-2", "3"]
     out = run_with_inputs(monkeypatch, capsys, answers)
     assert "Please enter a whole number." in out
     assert "cannot be negative" in out
-    assert "Please enter one of: A, B, C, D, F" in out
+    assert "Please enter one of: A+, A, A-, B+, B, B-, C+, C, C-, D+, D, D-, F" in out
     assert "Please enter a number" in out
     assert "Your GPA is 3.00" in out
+
+
+def test_interactive_flow_with_plus_and_minus(monkeypatch, capsys):
+    # (3.7 * 3 + 3.3 * 1) / 4 = 3.6
+    out = run_with_inputs(monkeypatch, capsys, ["2", "a-", "3", "B+", "1"])
+    assert "Your GPA is 3.60" in out
 
 
 def test_interactive_zero_courses(monkeypatch, capsys):
